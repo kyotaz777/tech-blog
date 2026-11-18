@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17
+    container_name: techblog-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: techblog
+      POSTGRES_USER: techblog_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

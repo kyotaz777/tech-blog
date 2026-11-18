@@ -1,0 +1,18 @@
+# 環境変数・認証情報
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node.js
+node_modules/
+.next/
+
+# エディタ・OS
+.vscode/
+.DS_Store
+Thumbs.db
