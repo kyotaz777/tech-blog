@@ -12,5 +12,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+
 volumes:
   postgres_data:
