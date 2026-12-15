@@ -196,3 +196,37 @@ def update_article(article_id: int, article: ArticleUpdate):
         "is_published": row[3],
         "updated_at": row[4],
     }
+
+@app.delete("/articles/{article_id}")
+def delete_article(article_id: int):
+
+    with psycopg.connect(
+        host=os.environ["DB_HOST"],
+        port=os.environ["DB_PORT"],
+        dbname=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+    ) as conn:
+
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                DELETE FROM articles
+                WHERE id = %s
+                RETURNING id
+                """,
+                (article_id,),
+            )
+
+            row = cur.fetchone()
+
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Article not found",
+        )
+
+    return {
+        "id": row[0],
+        "message": "Article deleted successfully",
+    }
