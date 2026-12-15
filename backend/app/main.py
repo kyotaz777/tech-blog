@@ -73,3 +73,39 @@ def create_article(article: ArticleCreate):
         "id": article_id,
         "message": "Article created successfully",
     }
+
+
+@app.get("/articles")
+def get_articles():
+
+    with psycopg.connect(
+        host=os.environ["DB_HOST"],
+        port=os.environ["DB_PORT"],
+        dbname=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+    ) as conn:
+
+        with conn.cursor() as cur:
+
+            cur.execute(
+                """
+                SELECT id, title, content, is_published
+                FROM articles
+                ORDER BY created_at DESC, id DESC
+                """
+            )
+
+            rows = cur.fetchall()
+
+    articles = []
+
+    for row in rows:
+        articles.append({
+            "id": row[0],
+            "title": row[1],
+            "content": row[2],
+            "is_published": row[3],
+        })
+
+    return articles
