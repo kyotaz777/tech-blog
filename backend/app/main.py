@@ -9,6 +9,11 @@ class ArticleCreate(BaseModel):
     content: str = Field(min_length=1)
     is_published: bool = False
 
+class ArticleUpdate(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    content: str = Field(min_length=1)
+    is_published: bool
+
 app = FastAPI()
 
 
@@ -143,4 +148,51 @@ def get_article(article_id: int):
         "title": row[1],
         "content": row[2],
         "is_published": row[3],
+    }
+
+@app.put("/articles/{article_id}")
+def update_article(article_id: int, article: ArticleUpdate):
+
+    with psycopg.connect(
+        host=os.environ["DB_HOST"],
+        port=os.environ["DB_PORT"],
+        dbname=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+    ) as conn:
+
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE articles
+                SET
+                    title = %s,
+                    content = %s,
+                    is_published = %s,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = %s
+                RETURNING id, title, content, is_published, updated_at
+                """,
+                (
+                    article.title,
+                    article.content,
+                    article.is_published,
+                    article_id,
+                ),
+            )
+
+            row = cur.fetchone()
+
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Article not found",
+        )
+
+    return {
+        "id": row[0],
+        "title": row[1],
+        "content": row[2],
+        "is_published": row[3],
+        "updated_at": row[4],
     }
