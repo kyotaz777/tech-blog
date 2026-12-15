@@ -1,8 +1,6 @@
-import os
-
-import psycopg
 from fastapi import FastAPI, HTTPException,status
 from pydantic import BaseModel, Field
+from app.database import get_connection
 
 class ArticleCreate(BaseModel):
     title: str = Field(min_length=1,max_length=255)
@@ -25,14 +23,7 @@ def read_root():
 @app.get("/db-check")
 def check_database():
 
-    with psycopg.connect(
-        host=os.environ["DB_HOST"],
-        port=os.environ["DB_PORT"],
-        dbname=os.environ["DB_NAME"],
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-        connect_timeout=5,
-    ) as conn:
+    with get_connection() as conn:
 
         with conn.cursor() as cur:
 
@@ -48,13 +39,7 @@ def check_database():
 @app.post("/articles", status_code=status.HTTP_201_CREATED)
 def create_article(article: ArticleCreate):
 
-    with psycopg.connect(
-        host=os.environ["DB_HOST"],
-        port=os.environ["DB_PORT"],
-        dbname=os.environ["DB_NAME"],
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-    ) as conn:
+    with get_connection() as conn:
 
         with conn.cursor() as cur:
 
@@ -82,13 +67,7 @@ def create_article(article: ArticleCreate):
 @app.get("/articles")
 def get_articles():
 
-    with psycopg.connect(
-        host=os.environ["DB_HOST"],
-        port=os.environ["DB_PORT"],
-        dbname=os.environ["DB_NAME"],
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-    ) as conn:
+    with get_connection() as conn:
 
         with conn.cursor() as cur:
 
@@ -117,13 +96,7 @@ def get_articles():
 @app.get("/articles/{article_id}")
 def get_article(article_id: int):
 
-    with psycopg.connect(
-        host=os.environ["DB_HOST"],
-        port=os.environ["DB_PORT"],
-        dbname=os.environ["DB_NAME"],
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-    ) as conn:
+    with get_connection() as conn:
 
         with conn.cursor() as cur:
             cur.execute(
@@ -153,13 +126,7 @@ def get_article(article_id: int):
 @app.put("/articles/{article_id}")
 def update_article(article_id: int, article: ArticleUpdate):
 
-    with psycopg.connect(
-        host=os.environ["DB_HOST"],
-        port=os.environ["DB_PORT"],
-        dbname=os.environ["DB_NAME"],
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-    ) as conn:
+    with get_connection() as conn:
 
         with conn.cursor() as cur:
             cur.execute(
@@ -200,13 +167,7 @@ def update_article(article_id: int, article: ArticleUpdate):
 @app.delete("/articles/{article_id}")
 def delete_article(article_id: int):
 
-    with psycopg.connect(
-        host=os.environ["DB_HOST"],
-        port=os.environ["DB_PORT"],
-        dbname=os.environ["DB_NAME"],
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-    ) as conn:
+    with get_connection() as conn:
 
         with conn.cursor() as cur:
             cur.execute(
