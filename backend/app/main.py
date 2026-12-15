@@ -1,8 +1,7 @@
 import os
 
 import psycopg
-from fastapi import FastAPI
-from fastapi import status
+from fastapi import FastAPI, HTTPException,status
 from pydantic import BaseModel, Field
 
 class ArticleCreate(BaseModel):
@@ -109,3 +108,39 @@ def get_articles():
         })
 
     return articles
+
+@app.get("/articles/{article_id}")
+def get_article(article_id: int):
+
+    with psycopg.connect(
+        host=os.environ["DB_HOST"],
+        port=os.environ["DB_PORT"],
+        dbname=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+    ) as conn:
+
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, title, content, is_published
+                FROM articles
+                WHERE id = %s
+                """,
+                (article_id,),
+            )
+
+            row = cur.fetchone()
+
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Article not found",
+        )
+
+    return {
+        "id": row[0],
+        "title": row[1],
+        "content": row[2],
+        "is_published": row[3],
+    }
