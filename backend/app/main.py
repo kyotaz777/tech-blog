@@ -1,7 +1,75 @@
+import os
+
+import psycopg
 from fastapi import FastAPI
+from fastapi import status
+from pydantic import BaseModel, Field
+
+class ArticleCreate(BaseModel):
+    title: str = Field(min_length=1,max_length=255)
+    content: str = Field(min_length=1)
+    is_published: bool = False
 
 app = FastAPI()
+
 
 @app.get("/")
 def read_root():
     return {"message": "Hello from FastAPI!"}
+
+
+@app.get("/db-check")
+def check_database():
+
+    with psycopg.connect(
+        host=os.environ["DB_HOST"],
+        port=os.environ["DB_PORT"],
+        dbname=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+        connect_timeout=5,
+    ) as conn:
+
+        with conn.cursor() as cur:
+
+            cur.execute("SELECT current_database()")
+
+            database_name = cur.fetchone()[0]
+
+    return {
+        "status": "ok",
+        "database": database_name,
+    }
+
+@app.post("/articles", status_code=status.HTTP_201_CREATED)
+def create_article(article: ArticleCreate):
+
+    with psycopg.connect(
+        host=os.environ["DB_HOST"],
+        port=os.environ["DB_PORT"],
+        dbname=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+    ) as conn:
+
+        with conn.cursor() as cur:
+
+            cur.execute(
+                """
+                INSERT INTO articles (title, content, is_published)
+                VALUES (%s, %s, %s)
+                RETURNING id
+                """,
+                (
+                    article.title,
+                    article.content,
+                    article.is_published,
+                ),
+            )
+
+            article_id = cur.fetchone()[0]
+
+    return {
+        "id": article_id,
+        "message": "Article created successfully",
+    }
