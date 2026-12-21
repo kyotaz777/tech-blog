@@ -1,16 +1,12 @@
 from fastapi import FastAPI, HTTPException,status
-from pydantic import BaseModel, Field
 from app.database import get_connection
+from app.schemas import (
+    ArticleCreate,
+    ArticleUpdate,
+    ArticleListResponse,
+    ArticleDetailResponse,
+)
 
-class ArticleCreate(BaseModel):
-    title: str = Field(min_length=1,max_length=255)
-    content: str = Field(min_length=1)
-    is_published: bool = False
-
-class ArticleUpdate(BaseModel):
-    title: str = Field(min_length=1, max_length=255)
-    content: str = Field(min_length=1)
-    is_published: bool
 
 app = FastAPI()
 
@@ -64,7 +60,10 @@ def create_article(article: ArticleCreate):
     }
 
 
-@app.get("/articles")
+@app.get(
+    "/articles",
+    response_model=list[ArticleListResponse],
+)
 def get_articles():
 
     with get_connection() as conn:
@@ -73,7 +72,7 @@ def get_articles():
 
             cur.execute(
                 """
-                SELECT id, title, content, is_published
+                SELECT id, title
                 FROM articles
                 ORDER BY created_at DESC, id DESC
                 """
@@ -86,14 +85,15 @@ def get_articles():
     for row in rows:
         articles.append({
             "id": row[0],
-            "title": row[1],
-            "content": row[2],
-            "is_published": row[3],
+            "title": row[1] 
         })
 
     return articles
 
-@app.get("/articles/{article_id}")
+@app.get(
+    "/articles/{article_id}",
+    response_model=ArticleDetailResponse,
+)
 def get_article(article_id: int):
 
     with get_connection() as conn:
