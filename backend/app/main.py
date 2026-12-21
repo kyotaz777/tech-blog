@@ -6,7 +6,7 @@ from app.schemas import (
     ArticleListResponse,
     ArticleDetailResponse,
 )
-
+from app.repositories import articles as article_repository
 
 app = FastAPI()
 
@@ -35,24 +35,11 @@ def check_database():
 @app.post("/articles", status_code=status.HTTP_201_CREATED)
 def create_article(article: ArticleCreate):
 
-    with get_connection() as conn:
-
-        with conn.cursor() as cur:
-
-            cur.execute(
-                """
-                INSERT INTO articles (title, content, is_published)
-                VALUES (%s, %s, %s)
-                RETURNING id
-                """,
-                (
-                    article.title,
-                    article.content,
-                    article.is_published,
-                ),
-            )
-
-            article_id = cur.fetchone()[0]
+    article_id = article_repository.create_article(
+        title=article.title,
+        content=article.content,
+        is_published=article.is_published,
+    )
 
     return {
         "id": article_id,
@@ -65,129 +52,58 @@ def create_article(article: ArticleCreate):
     response_model=list[ArticleListResponse],
 )
 def get_articles():
+    return article_repository.get_articles()
 
-    with get_connection() as conn:
-
-        with conn.cursor() as cur:
-
-            cur.execute(
-                """
-                SELECT id, title
-                FROM articles
-                ORDER BY created_at DESC, id DESC
-                """
-            )
-
-            rows = cur.fetchall()
-
-    articles = []
-
-    for row in rows:
-        articles.append({
-            "id": row[0],
-            "title": row[1] 
-        })
-
-    return articles
-
+@app.get(
+    "/articles/{article_id}",
+    response_model=ArticleDetailResponse,
+)
 @app.get(
     "/articles/{article_id}",
     response_model=ArticleDetailResponse,
 )
 def get_article(article_id: int):
 
-    with get_connection() as conn:
+    article = article_repository.get_article(article_id)
 
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT id, title, content, is_published
-                FROM articles
-                WHERE id = %s
-                """,
-                (article_id,),
-            )
-
-            row = cur.fetchone()
-
-    if row is None:
+    if article is None:
         raise HTTPException(
             status_code=404,
             detail="Article not found",
         )
 
-    return {
-        "id": row[0],
-        "title": row[1],
-        "content": row[2],
-        "is_published": row[3],
-    }
+    return article
+
+
 
 @app.put("/articles/{article_id}")
 def update_article(article_id: int, article: ArticleUpdate):
-
-    with get_connection() as conn:
-
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE articles
-                SET
-                    title = %s,
-                    content = %s,
-                    is_published = %s,
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE id = %s
-                RETURNING id, title, content, is_published, updated_at
-                """,
-                (
+    update_article = article_repository.update_article(
+                    article_id,
                     article.title,
                     article.content,
                     article.is_published,
-                    article_id,
-                ),
-            )
+                )
 
-            row = cur.fetchone()
-
-    if row is None:
+    if update_article is None:
         raise HTTPException(
             status_code=404,
             detail="Article not found",
         )
 
-    return {
-        "id": row[0],
-        "title": row[1],
-        "content": row[2],
-        "is_published": row[3],
-        "updated_at": row[4],
-    }
+    return update_article
 
 @app.delete("/articles/{article_id}")
 def delete_article(article_id: int):
-
-    with get_connection() as conn:
-
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                DELETE FROM articles
-                WHERE id = %s
-                RETURNING id
-                """,
-                (article_id,),
-            )
-
-            row = cur.fetchone()
-
-    if row is None:
+    delete_id = article_repository.delete_article(article_id)
+    
+    if delete_id is None:
         raise HTTPException(
             status_code=404,
             detail="Article not found",
         )
 
     return {
-        "id": row[0],
+        "id": delete_id,
         "message": "Article deleted successfully",
     }
